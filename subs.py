@@ -1,0 +1,34 @@
+import paho.mqtt.client as mqtt
+import json, time, threading
+from datetime import datetime
+
+BROKER_HOST = "10.34.100.103" 
+BROKER_PORT = 1883
+
+TOPIK  = "kelas/Fauzan Pradana"
+durasi_detik = 1000
+
+pesan_diterima = []
+
+def saat_terhubung(client, userdata, flags, rc, props):
+    print(f"✓ Terhubung ke broker (rc={rc})")
+    client.subscribe(TOPIK, qos=1)
+    print(f"  Berlangganan topik: '{TOPIK}'")
+
+def saat_pesan_masuk(client, userdata, msg):
+    data = json.loads(msg.payload.decode())
+    pesan_diterima.append(data)
+    print(f"  📨 [{msg.topic}]  isi={data['isi']} urutan={data['urutan']}")
+
+sub1 = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="latihan1-sub")
+sub1.on_connect = saat_terhubung
+sub1.on_message = saat_pesan_masuk
+
+sub1.connect(BROKER_HOST, BROKER_PORT, keepalive=60)
+sub1.loop_start()
+
+print(f"Mendengarkan selama {durasi_detik} detik …")
+time.sleep(durasi_detik)
+sub1.loop_stop()
+sub1.disconnect()
+print(f"\nSelesai. Total pesan diterima: {len(pesan_diterima)}")
